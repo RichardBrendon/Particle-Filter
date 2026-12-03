@@ -171,9 +171,8 @@ def calcular_pesos(particulas, sensores):
             )
             erro = np.float32(distancia - sensores[sensor])
             erro_total = np.float32(erro_total + np.float32(erro * erro))
-        pesos[indice] = np.float32(
-            np.exp(np.float32(-erro_total / denominador))
-        )
+        expoente = np.float32(-erro_total / denominador)
+        pesos[indice] = np.float32(np.exp(np.float64(expoente)))
         soma = np.float32(soma + pesos[indice])
 
     # Sem evidência numericamente suficiente, usa pesos uniformes para evitar

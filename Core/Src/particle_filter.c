@@ -261,7 +261,8 @@ static float calcular_peso(const Particula *particula,
     /* Quanto menor o erro, maior o peso. */
     /* Modelo de erros gaussianos independentes, com mesmo desvio nos sensores.
      * O fator multiplicativo comum da densidade cancela na normalização. */
-    return expf(-erro_total / (2.0f * DESVIO_SENSOR * DESVIO_SENSOR));
+    float expoente = -erro_total / (2.0f * DESVIO_SENSOR * DESVIO_SENSOR);
+    return (float)exp((double)expoente);
 }
 
 /* Atualização pelos sensores e estimativa da posição, antes da reamostragem.
