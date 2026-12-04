@@ -45,16 +45,20 @@
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
+TIM_HandleTypeDef htim3;
+
 UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
-
+volatile uint32_t timer_overflows = 0;
+volatile uint32_t tempo_computacao_us = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_USART2_UART_Init(void);
+static void MX_TIM3_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -176,6 +180,41 @@ static int32_t metros_para_inteiro(float valor)
   return (int32_t)(escalado + (escalado >= 0.0f ? 0.5f : -0.5f));
 }
 
+static void iniciar_cronometro(void)
+{
+    timer_overflows = 0;
+
+    __HAL_TIM_SET_COUNTER(&htim3, 0);
+
+    __HAL_TIM_CLEAR_FLAG(
+        &htim3, TIM_FLAG_UPDATE);
+
+    HAL_TIM_Base_Start_IT(&htim3);
+}
+
+static uint32_t parar_cronometro(void)
+{
+    HAL_TIM_Base_Stop_IT(&htim3);
+
+    uint32_t estouros = timer_overflows;
+
+    uint32_t contador =
+        __HAL_TIM_GET_COUNTER(&htim3);
+
+    // Verifica se ocorreu um estouro ainda
+    // nao contabilizado pela interrupcao.
+    if (__HAL_TIM_GET_FLAG(
+            &htim3, TIM_FLAG_UPDATE) != RESET)
+    {
+        estouros++;
+
+        __HAL_TIM_CLEAR_FLAG(
+            &htim3, TIM_FLAG_UPDATE);
+    }
+
+    return (estouros * 65536u) + contador;
+}
+
 /* Formato: STEP,etapa,deslocamento,angulo,esquerda,direita,inferior,superior.
  * Recebe sete inteiros nas escalas definidas acima. strtok modifica a linha.
  * Retorna 0 se não for STEP; retorna 1 se reconhecido, inclusive com erro.
@@ -232,7 +271,9 @@ static int processar_step(char *linha)
   }
 
   /* Executa predição, atualização dos pesos, estimativa e reamostragem. */
+  iniciar_cronometro();
   estimativa = filtro_processar(&medicao);
+  tempo_computacao_us = parar_cronometro();
   /* Posição medida: média das duas indicações de cada eixo. É informativa
    * na resposta; o filtro recebe diretamente as quatro distâncias acima. */
   x_medido = (medicao.sensores[0] +
@@ -349,6 +390,7 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_USART2_UART_Init();
+  MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
   /* Estado inicial válido mesmo antes do primeiro RESET do PC.
    * READY sinaliza que a inicialização terminou e comandos podem ser enviados. */
@@ -407,6 +449,51 @@ void SystemClock_Config(void)
   {
     Error_Handler();
   }
+}
+
+/**
+  * @brief TIM3 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_TIM3_Init(void)
+{
+
+  /* USER CODE BEGIN TIM3_Init 0 */
+
+  /* USER CODE END TIM3_Init 0 */
+
+  TIM_ClockConfigTypeDef sClockSourceConfig = {0};
+  TIM_MasterConfigTypeDef sMasterConfig = {0};
+
+  /* USER CODE BEGIN TIM3_Init 1 */
+
+  /* USER CODE END TIM3_Init 1 */
+  htim3.Instance = TIM3;
+  htim3.Init.Prescaler = 47;
+  htim3.Init.CounterMode = TIM_COUNTERMODE_UP;
+  htim3.Init.Period = 65535;
+  htim3.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+  htim3.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+  if (HAL_TIM_Base_Init(&htim3) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sClockSourceConfig.ClockSource = TIM_CLOCKSOURCE_INTERNAL;
+  if (HAL_TIM_ConfigClockSource(&htim3, &sClockSourceConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
+  sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
+  if (HAL_TIMEx_MasterConfigSynchronization(&htim3, &sMasterConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN TIM3_Init 2 */
+
+  /* USER CODE END TIM3_Init 2 */
+
 }
 
 /**
@@ -480,6 +567,15 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+
+void HAL_TIM_PeriodElapsedCallback(
+    TIM_HandleTypeDef *htim)
+{
+    if (htim->Instance == TIM3)
+    {
+        timer_overflows++;
+    }
+}
 
 /* USER CODE END 4 */
 
