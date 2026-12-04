@@ -269,39 +269,61 @@ static float calcular_peso(const Particula *particula,
  * Duas passagens trocam processamento por economia de SRAM: não há vetor de
  * pesos. Retorna a soma não normalizada para reutilização na reamostragem;
  * a posição devolvida por ponteiro usa os pesos normalizados. */
-static float calcular_soma_e_estimativa(const FiltroParticulas *filtro,
-                                        const Medicao *medicao,
-                                        Posicao *estimativa) {
+static float calcular_soma_e_estimativa(
+    const FiltroParticulas *filtro,
+    const Medicao *medicao,
+    Posicao *estimativa) {
+
     float soma_pesos = 0.0f;
     float soma_x = 0.0f;
     float soma_y = 0.0f;
 
-    /* Primeira passagem: calcula o denominador comum da normalização. */
+    // Calcula os pesos e as coordenadas ponderadas
+    // em uma unica passagem pelas particulas.
     for (int i = 0; i < NUM_PARTICULAS; i++) {
         Particula particula;
-        descompactar_particula(&filtro->particulas[i], &particula);
-        soma_pesos += calcular_peso(&particula, medicao);
+
+        descompactar_particula(
+            &filtro->particulas[i], &particula);
+
+        float peso = calcular_peso(
+            &particula, medicao);
+
+        soma_pesos += peso;
+        soma_x += particula.x * peso;
+        soma_y += particula.y * peso;
     }
 
-    /* Normaliza cada peso antes de multiplicar e somar.
-     * Recalcula os pesos nesta segunda passagem para não guardar um vetor. */
-    for (int i = 0; i < NUM_PARTICULAS; i++) {
-        Particula particula;
-        float peso_normalizado;
-        descompactar_particula(&filtro->particulas[i], &particula);
-        if (soma_pesos <= PESO_MINIMO) {
-            /* Sem evidência numericamente suficiente, nenhuma hipótese e
-             * favorecida: evita dividir por uma soma nula ou muito pequena. */
-            peso_normalizado = 1.0f / (float)NUM_PARTICULAS;
-        } else {
-            peso_normalizado = calcular_peso(&particula, medicao) / soma_pesos;
+    if (soma_pesos <= PESO_MINIMO) {
+
+        // Preserva o tratamento original para
+        // pesos numericamente insuficientes.
+        soma_x = 0.0f;
+        soma_y = 0.0f;
+
+        for (int i = 0; i < NUM_PARTICULAS; i++) {
+            Particula particula;
+
+            descompactar_particula(
+                &filtro->particulas[i], &particula);
+
+            soma_x += particula.x;
+            soma_y += particula.y;
         }
-        /* Média ponderada das coordenadas, na mesma ordem das partículas. */
-        soma_x += particula.x * peso_normalizado;
-        soma_y += particula.y * peso_normalizado;
+
+        estimativa->x =
+            soma_x / (float)NUM_PARTICULAS;
+
+        estimativa->y =
+            soma_y / (float)NUM_PARTICULAS;
+
+    } else {
+
+        // Normaliza somente o resultado final.
+        estimativa->x = soma_x / soma_pesos;
+        estimativa->y = soma_y / soma_pesos;
     }
-    estimativa->x = soma_x;
-    estimativa->y = soma_y;
+
     return soma_pesos;
 }
 
