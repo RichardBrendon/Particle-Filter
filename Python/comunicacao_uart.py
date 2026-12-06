@@ -11,6 +11,7 @@ import socket
 import sys
 import time
 from pathlib import Path
+from contextlib import nullcontext
 
 from medicoes import (
     CAMPOS_RESULTADO,
@@ -272,12 +273,18 @@ def abrir_conexao(porta_serial, endereco_tcp, timeout):
 # Prepara uma única entrada, repete-a N vezes e coordena os testes no firmware.
 # O resultado registra a semente de cada teste para reprodução pelo Python.
 # Exceções interrompem a execução e são apresentadas pelo chamador.
-def executar(porta_serial, endereco_tcp, timeout, arquivo_entradas=None, numero_testes=None):
+def executar(porta_serial, endereco_tcp, timeout, arquivo_entradas=None,
+             numero_testes=None, medir_tempo=False, semente_inicial=None):
     medicoes = ler_arquivo_medicoes(arquivo_entradas) if arquivo_entradas else None
     if numero_testes is None:
         numero_testes = ler_numero_testes()
     if numero_testes <= 0:
         raise ValueError("O numero de testes deve ser positivo.")
+    if semente_inicial is not None:
+        if not 0 <= semente_inicial <= 0xFFFFFFFF:
+            raise ValueError("A semente inicial deve estar entre 0 e 4294967295.")
+        if semente_inicial + numero_testes - 1 > 0xFFFFFFFF:
+            raise ValueError("A sequência de sementes ultrapassa o limite de 32 bits.")
     # Um cenário fornece apenas uma linha; no modo manual os valores também
     # são solicitados uma única vez. Apenas o identificador muda nas repetições.
     if medicoes:
@@ -291,7 +298,8 @@ def executar(porta_serial, endereco_tcp, timeout, arquivo_entradas=None, numero_
             for nome, limite in zip(NOMES_SENSORES, LIMITES_SENSORES)
         ]
         medicoes = repetir_medicao(criar_medicao(1, deslocamento, angulo, sensores), numero_testes)
-    ARQUIVO_RESULTADO.parent.mkdir(exist_ok=True)
+    if not medir_tempo:
+        ARQUIVO_RESULTADO.parent.mkdir(exist_ok=True)
     conexao, descricao = abrir_conexao(porta_serial, endereco_tcp, timeout)
 
     with conexao:
@@ -307,18 +315,23 @@ def executar(porta_serial, endereco_tcp, timeout, arquivo_entradas=None, numero_
 
         # Sobrescreve o resultado anterior após sincronização e consulta INFO.
         # Se houver interrupção, o CSV poderá conter apenas os testes concluídos.
-        with ARQUIVO_RESULTADO.open("w", newline="", encoding="utf-8") as arquivo:
-            escritor = csv.writer(arquivo)
-            escritor.writerow(CAMPOS_RESULTADO)
+        destino = (nullcontext() if medir_tempo else
+                   ARQUIVO_RESULTADO.open("w", newline="", encoding="utf-8"))
+        with destino as arquivo:
+            if arquivo is not None:
+                escritor = csv.writer(arquivo)
+                escritor.writerow(CAMPOS_RESULTADO)
 
             for teste in range(1, numero_testes + 1):
                 print(f"\nTeste {teste} de {numero_testes} | Etapa 1 de 1")
                 medicao = medicoes[teste - 1]
 
-                # Sorteia no PC uma semente sem sinal de 32 bits. O RESET a
-                # envia ao C; o CSV permite que a referência use o mesmo valor.
-                # O sorteio não garante sementes distintas em todos os testes.
-                semente = secrets.randbits(32)
+                # Com uma semente inicial, o número do teste determina a
+                # semente enviada no RESET e permite repetir o ensaio.
+                if semente_inicial is None:
+                    semente = secrets.randbits(32)
+                else:
+                    semente = semente_inicial + teste - 1
                 if enviar_comando(conexao, f"RESET,{semente}") != "READY":
                     raise ErroComunicacao("O firmware nao confirmou o reinicio do teste.")
                 # STEP sempre usa etapa 1: cada teste começa com filtro novo.
@@ -332,15 +345,26 @@ def executar(porta_serial, endereco_tcp, timeout, arquivo_entradas=None, numero_
                 ]
                 resposta = enviar_comando(conexao, ",".join(campos))
                 resultado = processar_resposta(resposta, 1)
+                if medir_tempo:
+                    campos_tempo = enviar_comando(conexao, "TEMPO").split(",")
+                    if (len(campos_tempo) != 4 or campos_tempo[0] != "TEMPO"
+                            or not all(campo.isdecimal() and len(campo) <= 10
+                                       for campo in campos_tempo[1:])):
+                        raise ErroComunicacao("Resposta TEMPO inválida.")
+                    tempos = tuple(map(int, campos_tempo[1:]))
+                    inicializacao, processamento, total = tempos
+                    if inicializacao + processamento != total:
+                        raise ErroComunicacao("Total de TEMPO diferente da soma das etapas.")
+                    print(f"Tempo (µs) | Inicialização: {inicializacao} | "
+                          f"Processamento: {processamento} | Total: {total}")
                 # Preserva a entrada e a semente junto às coordenadas recebidas.
                 # Seis casas decimais em metros correspondem a micrômetros.
-                escritor.writerow(
-                    (*medicao.campos_entrada(), semente,
-                     *(f"{valor:.6f}" for valor in resultado[1:]))
-                )
-                # Descarrega o buffer Python a cada teste; não equivale a uma
-                # garantia de gravação física no disco em caso de queda de energia.
-                arquivo.flush()
+                if arquivo is not None:
+                    escritor.writerow(
+                        (*medicao.campos_entrada(), semente,
+                         *(f"{valor:.6f}" for valor in resultado[1:]))
+                    )
+                    arquivo.flush()
                 print(
                     "Posicao estimada: "
                     f"({resultado[3]:.6f}, {resultado[4]:.6f}) m"
@@ -375,6 +399,10 @@ def criar_argumentos():
         help="lista as portas seriais e encerra",
     )
     analisador.add_argument("--testes", type=int, help="numero de repeticoes da unica entrada")
+    analisador.add_argument("--medir-tempo", action="store_true",
+                            help="consulta TEMPO e exibe os tempos sem gravar CSV")
+    analisador.add_argument("--semente-inicial", type=int,
+                            help="primeira semente da sequência reproduzível (0 a 4294967295)")
     return analisador.parse_args()
 
 
@@ -397,7 +425,8 @@ def main():
 
     try:
         executar(argumentos.porta, argumentos.tcp, argumentos.timeout,
-                 argumentos.entradas, argumentos.testes)
+                 argumentos.entradas, argumentos.testes, argumentos.medir_tempo,
+                 argumentos.semente_inicial)
     except (OSError, ValueError, ErroComunicacao) as erro:
         print(f"Erro: {erro}")
         return 1

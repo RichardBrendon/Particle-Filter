@@ -77,7 +77,7 @@ static FiltroParticulas filtro;
 static ParticulaCompactada populacao_a[NUM_PARTICULAS];
 static ParticulaCompactada populacao_b[NUM_PARTICULAS];
 
-/* 
+/*
  * Calcula distância ideal da posição (x,y) até a parede indicada.
  * Parâmetros: x e y em metros; sensor 0=esquerda, 1=direita, 2=inferior,
  * 3=superior. Retorno: distância em metros, ou 0 para índice inválido.
@@ -98,7 +98,7 @@ static float medir_distancia_ideal(float x, float y, int sensor) {
     }
 }
 
-/* 
+/*
  * Limita valor ao intervalo fechado [minimo,maximo]. Parâmetros e retorno
  * usam a unidade de valor. Globais afetadas: nenhuma.
  */
@@ -154,7 +154,7 @@ static void descompactar_particula(const ParticulaCompactada *origem,
     particula->y = decodificar_coordenada(y_compactado, MAPA_ALTURA);
 }
 
-/* 
+/*
  * Avança o gerador linear congruente armazenado no estado recebido.
  * Parâmetro: ponteiro para o filtro a atualizar. Retorno: próxima palavra
  * pseudoaleatória. Globais afetadas: nenhuma; altera o objeto apontado.
@@ -167,7 +167,7 @@ static unsigned int proximo_aleatorio(FiltroParticulas *filtro) {
     return filtro->estado_aleatorio;
 }
 
-/* 
+/*
  * Gera valor aproximadamente uniforme em [0,1]. Parâmetro: filtro, cujo
  * gerador é avançado. Retorno: amostra float em [0,1]. Globais afetadas:
  * nenhuma; altera somente o objeto apontado.
@@ -176,7 +176,7 @@ static float aleatorio_entre_zero_e_um(FiltroParticulas *filtro) {
     return (float)proximo_aleatorio(filtro) / 4294967295.0f;
 }
 
-/* 
+/*
  * Aproxima uma amostra normal somando 12 amostras uniformes centradas.
  * Parâmetros: filtro (gerador atualizado) e desvio padrão desejado. Retorno:
  * amostra de ruído centrada aproximadamente em zero. Globais afetadas: nenhuma.
@@ -193,7 +193,7 @@ static float ruido_normal(FiltroParticulas *filtro, float desvio) {
     return (soma - 6.0f) * desvio;
 }
 
-/* 
+/*
  * Inicializa semente e distribui partículas uniformemente no mapa; os pesos
  * iniciais iguais são implícitos, sem vetor armazenado. Parâmetros: estado
  * do filtro a preencher e semente. Retorno: nenhum. Altera o estado recebido
@@ -213,7 +213,7 @@ static void inicializar_estado(FiltroParticulas *filtro, uint32_t semente) {
     }
 }
 
-/* 
+/*
  * Prediz o movimento de cada partícula com ruído de distância e direção e
  * limita suas coordenadas ao mapa. Parâmetros: filtro a atualizar; medição
  * com deslocamento (m) e direção (graus). Retorno: nenhum. Globais afetadas:
@@ -240,7 +240,7 @@ static void prever_particulas(FiltroParticulas *filtro,
     }
 }
 
-/* 
+/*
  * Calcula a verossimilhança de uma hipótese usando as diferenças quadráticas
  * entre distâncias previstas e medidas. Parâmetros: partícula candidata e
  * medição dos sensores. Retorno: peso não normalizado (maior indica melhor
@@ -305,7 +305,7 @@ static float calcular_soma_e_estimativa(const FiltroParticulas *filtro,
     return soma_pesos;
 }
 
-/* 
+/*
  * Reamostra sistematicamente: partículas de maior peso são selecionadas mais
  * vezes e os pesos retornam à distribuição uniforme. O ponto inicial e
  * sorteado pelo próprio filtro usando seu gerador pseudoaleatório. Cada peso

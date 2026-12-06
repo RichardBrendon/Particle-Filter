@@ -173,6 +173,15 @@ def executar_python(descricao, arquivo, argumentos=()):
 def main(apenas_c=False):
     descricao = "Executa apenas o filtro C pela UART ou pelo Renode." if apenas_c else "Executa o cliente UART, a referencia Python e a comparacao dos testes."
     analisador = argparse.ArgumentParser(description=descricao)
+    if apenas_c:
+        analisador.add_argument("--semente-inicial", type=int,
+                                help="primeira semente da sequência reproduzível")
+        analisador.add_argument("--medir-tempo", action="store_true",
+                                default=True,
+                                help="exibe os tempos do firmware sem gravar resultados (padrão)")
+        analisador.add_argument("--sem-medir-tempo", dest="medir_tempo",
+                                action="store_false",
+                                help="executa sem medir tempo e grava o CSV de resultados")
     entrada = analisador.add_mutually_exclusive_group()
     entrada.add_argument("--cenario", help="identificador do cenario, nome em Dados_Teste (com ou sem .csv) ou caminho")
     entrada.add_argument("--manual", action="store_true", help="digitar as entradas uma unica vez")
@@ -227,11 +236,29 @@ def main(apenas_c=False):
         else:
             cenario = resolver_cenario(argumentos.cenario)
             quantidade = argumentos.testes or ler_quantidade()
+        if apenas_c and menu and argumentos.semente_inicial is None:
+            while True:
+                texto = input("Semente inicial (Enter para sorteio automático): ").strip()
+                if not texto:
+                    break
+                try:
+                    semente = int(texto)
+                except ValueError:
+                    print("Informe uma semente inteira ou pressione Enter.")
+                    continue
+                if 0 <= semente and semente + quantidade - 1 <= 0xFFFFFFFF:
+                    argumentos.semente_inicial = semente
+                    break
+                print("A sequência de sementes deve caber no intervalo de 0 a 4294967295.")
         print(f"Cenario: {cenario.name}\nModo: {argumentos.modo}", flush=True)
         # Encaminha exatamente o mesmo arquivo e quantidade ao C e ao Python.
         # O cliente UART registra as sementes que a referência reproduzirá.
         entradas = ["--entradas", str(cenario), "--testes", str(quantidade)]
         cliente = entradas.copy()
+        if apenas_c and argumentos.medir_tempo:
+            cliente.append("--medir-tempo")
+        if apenas_c and argumentos.semente_inicial is not None:
+            cliente.extend(("--semente-inicial", str(argumentos.semente_inicial)))
         if argumentos.modo == "renode":
             cliente += ["--tcp", argumentos.endereco_renode]
         elif argumentos.porta:
