@@ -1,0 +1,107 @@
+MELHORADO
+Filtro de Particulas em C
+Mapa: 10.0 m x 8.0 m
+Particulas: 1000 | Sensores: 4
+
+Teste 1 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,5042534,3942046
+TEMPO,50,937,987
+
+Teste 2 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,4992716,4006376
+TEMPO,57,919,976
+
+Teste 3 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,5026427,3972958
+TEMPO,51,953,1004
+
+Teste 4 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,4988401,3973718
+TEMPO,52,1120,1172
+
+Teste 5 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,4801675,4041262
+TEMPO,51,1006,1057
+
+Teste 6 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,4810216,4055852
+TEMPO,50,1040,1090
+
+Teste 7 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,5003049,4021878
+TEMPO,67,1230,1297
+
+Teste 8 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,4960755,4051273
+TEMPO,53,1339,1392
+
+Teste 9 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,4951819,3965926
+TEMPO,50,1097,1147
+
+Teste 10 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,5061704,4002602
+TEMPO,50,941,991
+
+Resumo do tempo total de computa├º├úo (10 testes)
+M├®dia (ms): 1.111
+M├¡nimo (ms): 0.976
+M├íximo (ms): 1.392
+Desvio Padr├úo (ms): 0.135
+
+   text    data     bss     dec     hex filename
+  12896    1944    7052   21892    5584 .\particle_filter_pc_melhorado.exe
+
+NORMAL
+Filtro de Particulas em C
+Mapa: 10.0 m x 8.0 m
+Particulas: 1000 | Sensores: 4
+
+Teste 1 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,5042532,3942045
+TEMPO,52,1380,1432
+
+Teste 2 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,4992716,4006376
+TEMPO,57,1220,1277
+
+Teste 3 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,5026427,3972957
+TEMPO,60,1124,1184
+
+Teste 4 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,4988401,3973718
+TEMPO,50,1292,1342
+
+Teste 5 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,4801675,4041262
+TEMPO,59,1202,1261
+
+Teste 6 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,4810216,4055852
+TEMPO,2440,1611,4051
+
+Teste 7 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,5003049,4021878
+TEMPO,56,1218,1274
+
+Teste 8 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,4960756,4051273
+TEMPO,51,1117,1168
+
+Teste 9 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,4951818,3965926
+TEMPO,59,1113,1172
+
+Teste 10 de 10 | Etapa 1 de 1
+RESULT,1,5000000,4000000,5061704,4002602
+TEMPO,68,2650,2718
+
+Resumo do tempo total de computa├º├úo (10 testes)
+M├®dia (ms): 1.688
+M├¡nimo (ms): 1.168
+M├íximo (ms): 4.051
+Desvio Padr├úo (ms): 0.902
+
+   text    data     bss     dec     hex filename
+  12800    1944    7052   21796    5524 .\particle_filter_pc.exe
